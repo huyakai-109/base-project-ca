@@ -1,0 +1,101 @@
+namespace Domain.Constants;
+
+public static class ConfigKeys
+{
+    public const string EnableSwagger = "EnableSwagger";
+    public const string AutoMigration = "AutoMigration";
+    public const string ServiceName = "ServiceName";
+    public const string AutoMapperLicense = "LuckyPennyLicense";
+
+    public struct App
+    {
+        public const string TimeZone = "App:TimeZone";
+    }
+
+    public struct Cors
+    {
+        public const string AllowedOrigins = "Cors:AllowedOrigins";
+    }
+
+    public struct Seed
+    {
+        public const string AdminUserName = "Seed:Admin:UserName";
+        public const string AdminPassword = "Seed:Admin:Password";
+        public const string AdminEmail = "Seed:Admin:Email";
+    }
+
+    public struct Quartz
+    {
+        public const string ExampleJobCron = "Quartz:Jobs:ExampleJob:Cron";
+    }
+
+    public struct Databases
+    {
+        public const string ReadDatabase = "ConnectionStrings:ReadDatabase";
+        public const string WriteDatabase = "ConnectionStrings:WriteDatabase";
+        public const string Quartz = "ConnectionStrings:QuartzDatabase";
+    }
+
+    public struct Security
+    {
+        public struct Lockout
+        {
+            public const string MaxFailedAccessAttempts = "Security:Lockout:MaxFailedAccessAttempts";
+            public const string DefaultLockoutMinutes = "Security:Lockout:DefaultLockoutMinutes";
+        }
+
+        public struct Jwt
+        {
+            public const string Secret = "Security:Jwt:Secret";
+            public const string RefreshSecret = "Security:Jwt:RefreshSecret";
+            public const string ExpirationMinutes = "Security:Jwt:ExpirationMinutes";
+            public const string RefreshExpirationDays = "Security:Jwt:RefreshExpirationDays";
+            public const string Issuer = "Security:Jwt:Issuer";
+            public const string Audience = "Security:Jwt:Audience";
+            public const string RefreshShortExpirationDays = "Security:Jwt:RefreshShortExpirationDays";
+            public const string ResetPasswordExpirationHours = "Security:Jwt:ResetPasswordExpirationHours";
+        }
+
+        public struct Email
+        {
+            public const string NewDeviceNotification = "Security:Email:NewDeviceNotification";
+            public const string ChangePasswordNotification = "Security:Email:ChangePasswordNotification";
+            public const string ResetPasswordNotification = "Security:Email:ResetPasswordNotification";
+            public const string ResetPasswordSuccessNotification = "Security:Email:ResetPasswordSuccessNotification";
+        }
+    }
+
+    public struct MinIO
+    {
+        public const string Endpoint = "MinIO:Endpoint";
+        public const string Region = "MinIO:Region";
+        public const string Secure = "MinIO:Secure";
+        public const string Bucket = "MinIO:Bucket";
+        public const string AccessKey = "MinIO:AccessKey";
+        public const string SecretKey = "MinIO:SecretKey";
+    }
+
+    public struct Redis
+    {
+        public const string Connection = "Redis:Connection";
+        public const string InstanceName = "Redis:InstanceName";
+        public const string ConnectRetry = "Redis:ConnectRetry";
+        public const string ConnectTimeout = "Redis:ConnectTimeout";
+    }
+
+    public struct Smtp
+    {
+        public const string From = "Smtp:From";
+        public const string Port = "Smtp:Port";
+        public const string Username = "Smtp:Username";
+        public const string Password = "Smtp:Password";
+        public const string EnableSsl = "Smtp:EnableSsl";
+        public const string Host = "Smtp:Host";
+        public const string FromName = "Smtp:FromName";
+    }
+
+    public struct Replication
+    {
+        public const string ReadDelay = "Replication:ReadDelay";
+    }
+}

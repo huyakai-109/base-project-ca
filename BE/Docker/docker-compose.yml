@@ -1,0 +1,141 @@
+# Development only: the API and every dependency, with development credentials.
+# Start the dependencies alone for local debugging:
+#   docker compose -f BE/Docker/docker-compose.yml up -d baseprojectca.mysql baseprojectca.redis baseprojectca.minio baseprojectca.mailpit
+services:
+  baseprojectca.api:
+    container_name: BaseProjectCA.WebApi
+    image: ${DOCKER_REGISTRY-}baseprojectca-webapi
+    ports:
+      - "5198:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__ReadDatabase=server=baseprojectca.mysql;user id=root;password=Password@1234;database=mydb
+      - ConnectionStrings__WriteDatabase=server=baseprojectca.mysql;user id=root;password=Password@1234;database=mydb
+      - ConnectionStrings__QuartzDatabase=server=baseprojectca.mysql;user id=root;password=Password@1234;database=quartz
+      - Redis__Connection=baseprojectca.redis:6379
+      - MinIO__Endpoint=baseprojectca.minio:9000
+      - Smtp__Host=baseprojectca.mailpit
+      - Serilog__WriteTo__2__Args__uri=http://baseprojectca.loki:3100
+    build:
+      context: ../
+      dockerfile: WebApi/Dockerfile
+    depends_on:
+      baseprojectca.mysql:
+        # AutoMigration runs at startup: the API waits until MySQL accepts connections.
+        condition: service_healthy
+      baseprojectca.redis:
+        condition: service_healthy
+      baseprojectca.minio:
+        condition: service_healthy
+
+  baseprojectca.mysql:
+    container_name: BaseProjectCA.MySql
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=Password@1234
+    volumes:
+      # Named volume, not a bind mount: on Windows a bind mount makes InnoDB slow and
+      # forces lower_case_table_names=2, unlike the Linux filesystem CI runs on.
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  baseprojectca.redis:
+    container_name: BaseProjectCA.Redis
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  baseprojectca.minio:
+    container_name: BaseProjectCA.MinIO
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=admin
+      - MINIO_ROOT_PASSWORD=Password@1234
+    command: server --console-address ":9001" /data
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Creates the buckets once: "public" with anonymous read, "private" without.
+  baseprojectca.minio-init:
+    container_name: BaseProjectCA.MinIO.Init
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      baseprojectca.minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://baseprojectca.minio:9000 admin Password@1234 &&
+      mc mb --ignore-existing local/public &&
+      mc mb --ignore-existing local/private &&
+      mc anonymous set download local/public
+      "
+
+  # Catches every email sent in development: SMTP on 1025, web UI on http://localhost:8025.
+  baseprojectca.mailpit:
+    container_name: BaseProjectCA.Mailpit
+    image: axllent/mailpit:v1.24
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  baseprojectca.loki:
+    container_name: BaseProjectCA.Loki
+    image: grafana/loki:3.4.2
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+
+  baseprojectca.prometheus:
+    container_name: BaseProjectCA.Prometheus
+    image: prom/prometheus:v3.2.1
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  baseprojectca.grafana:
+    container_name: BaseProjectCA.Grafana
+    image: grafana/grafana:11.5.2
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=Password@1234
+    volumes:
+      - ./observability/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - baseprojectca.loki
+      - baseprojectca.prometheus
+
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:
+  grafana-data:

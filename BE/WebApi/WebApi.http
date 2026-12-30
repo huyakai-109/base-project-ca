@@ -1,0 +1,41 @@
+# Requests for the REST Client (VS Code) or the .http editor (Visual Studio / Rider).
+# Run the login request first, then paste its token below.
+@host = http://localhost:5198
+@token = paste-the-access-token-here
+@deviceUuid = 6f1c1c1e-0000-4000-8000-000000000001
+
+### Login (Development seed: admin / Admin@123456)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123456",
+  "rememberMe": false,
+  "deviceUuid": "{{deviceUuid}}",
+  "deviceInfo": "http-file",
+  "locationInfo": "local"
+}
+
+### Profile
+GET {{host}}/api/v1/users/profile
+Authorization: Bearer {{token}}
+
+### Examples: list
+GET {{host}}/api/v1/examples?start=1&length=10&column=name&direction=asc
+Authorization: Bearer {{token}}
+
+### Examples: create
+POST {{host}}/api/v1/examples
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "First example",
+  "description": "Created from the .http file",
+  "isActive": true
+}
+
+### Examples: export to Excel
+GET {{host}}/api/v1/examples/export
+Authorization: Bearer {{token}}
